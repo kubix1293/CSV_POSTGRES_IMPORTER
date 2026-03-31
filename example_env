@@ -1,0 +1,31 @@
+# ── Baza danych ──────────────────────────────────────────────────────────────
+PG_DSN=host=localhost dbname=gedia user=loader password=loader
+
+# ── Katalogi ─────────────────────────────────────────────────────────────────
+CSV_INPUT_DIR=/srv/production/daimler
+CSV_ARCHIVE_DIR=/srv/archive/daimler
+CSV_ERROR_DIR=/srv/error/daimler
+
+# ── Tabela docelowa ──────────────────────────────────────────────────────────
+DB_SCHEMA=public
+DB_TABLE=daimler_process_log
+DB_STATE_TABLE=csv_load_state
+
+# ── Cron – częstotliwość (w minutach) ────────────────────────────────────────
+# Zmień tę wartość i uruchom: python install_cron.py
+# Akceptowane wartości: 1, 2, 3, 5, 10, 15, 30, 60
+CRON_INTERVAL_MINUTES=5
+
+# ── Filtr wiekowy plików ─────────────────────────────────────────────────────
+# Pliki z datą modyfikacji starszą niż N dni będą pomijane.
+# Ustaw 0, żeby wyłączyć filtrowanie (ładuj wszystkie pliki).
+FILE_MAX_AGE_DAYS=2
+
+# ── Logowanie ────────────────────────────────────────────────────────────────
+LOG_LEVEL=INFO
+LOG_DIR=/opt/daimler_loader/logs
+
+# ── Ręczne nadpisania mapowania kolumn CSV → DB ─────────────────────────────
+# Format: csv_col_po_clean=db_col, oddzielone przecinkami
+# Stosowane po automatycznym clean_col(), nadpisuje wygenerowaną nazwę
+COLUMN_OVERRIDES=dry_air_cons_load=dry_air_cons_load_m,dry_air_cons_unoad=dry_air_cons_unoad_m
