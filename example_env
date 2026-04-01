@@ -1,14 +1,14 @@
 # ── Baza danych ──────────────────────────────────────────────────────────────
-PG_DSN=host=localhost dbname=gedia user=loader password=loader
+PG_DSN=host=localhost dbname=postgres user=apt4_app password=bPH7tIEHR8CHSGnjpxTx
 
 # ── Katalogi ─────────────────────────────────────────────────────────────────
-CSV_INPUT_DIR=/srv/production/daimler
-CSV_ARCHIVE_DIR=/srv/archive/daimler
-CSV_ERROR_DIR=/srv/error/daimler
+CSV_INPUT_DIR=/mnt/datalogs
+CSV_ARCHIVE_DIR=/opt/CSV_POSTGRES_IMPORTE/archive
+CSV_ERROR_DIR=/opt/CSV_POSTGRES_IMPORTER/error
 
 # ── Tabela docelowa ──────────────────────────────────────────────────────────
-DB_SCHEMA=public
-DB_TABLE=daimler_process_log
+DB_SCHEMA=apt_app
+DB_TABLE=csv_process_log
 DB_STATE_TABLE=csv_load_state
 
 # ── Cron – częstotliwość (w minutach) ────────────────────────────────────────
@@ -23,7 +23,7 @@ FILE_MAX_AGE_DAYS=2
 
 # ── Logowanie ────────────────────────────────────────────────────────────────
 LOG_LEVEL=INFO
-LOG_DIR=/opt/daimler_loader/logs
+LOG_DIR=/opt/CSV_POSTGRES_IMPORTER/logs
 
 # ── Ręczne nadpisania mapowania kolumn CSV → DB ─────────────────────────────
 # Format: csv_col_po_clean=db_col, oddzielone przecinkami
