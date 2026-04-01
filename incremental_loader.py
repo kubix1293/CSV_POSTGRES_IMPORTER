@@ -319,10 +319,23 @@ def load_file(file_path: str, dry_run: bool = False, max_age_days: int | None = 
 
 
 # ── Scan directory for CSV files ─────────────────────────────────────────────
-def scan_and_load(input_dir: str, dry_run: bool = False, max_age_days: int | None = None):
+def scan_and_load(
+    input_dir: str,
+    dry_run: bool = False,
+    max_age_days: int | None = None,
+    exclude: list[str] | None = None,
+):
     """Find all CSV files in input_dir and load each one."""
     csv_pattern = os.path.join(input_dir, "*.csv")
     files = sorted(glob.glob(csv_pattern))
+
+    if exclude:
+        exclude_set = set(exclude)
+        before = len(files)
+        files = [f for f in files if os.path.basename(f) not in exclude_set]
+        skipped = before - len(files)
+        if skipped:
+            logger.info(f"Pominięto {skipped} plików z listy wykluczeń: {exclude_set}")
 
     if not files:
         logger.info(f"Brak plików CSV w {input_dir}")
@@ -352,10 +365,19 @@ if __name__ == "__main__":
         "--max-age", type=int, default=None,
         help="Maks. wiek pliku w dniach (nadpisuje FILE_MAX_AGE_DAYS z .env). 0 = brak limitu.",
     )
+    parser.add_argument(
+        "--exclude", nargs="*", default=[],
+        help="Nazwy plików CSV do pominięcia (np. --exclude plik1.csv plik2.csv)",
+    )
     args = parser.parse_args()
 
     if args.all or not args.files:
-        scan_and_load(CSV_INPUT_DIR, dry_run=args.dry_run, max_age_days=args.max_age)
+        scan_and_load(
+            CSV_INPUT_DIR,
+            dry_run=args.dry_run,
+            max_age_days=args.max_age,
+            exclude=args.exclude,
+        )
     else:
         for f in args.files:
             if not os.path.exists(f):
