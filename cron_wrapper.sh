@@ -11,7 +11,7 @@
 #
 # Manual installation:
 #   crontab -e
-#   */5 * * * * /opt/daimler_loader/cron_wrapper.sh >> /opt/daimler_loader/logs/cron.log 2>&1
+#   */5 * * * * /opt/daimler_loader/cron_wrapper.sh
 # ============================================================
 
 set -euo pipefail
@@ -24,10 +24,13 @@ LOG_DIR="${LOADER_DIR}/logs"
 
 mkdir -p "$LOG_DIR"
 
+# Dzienne logi crona — osobny plik na każdy dzień
+CRON_LOG="${LOG_DIR}/cron_$(date +%Y-%m-%d).log"
+
 # Single instance at a time (flock)
 exec 200>"$LOCK_FILE"
-flock -n 200 || { echo "$(date) [WARN] Poprzedni run nadal trwa – pomijam."; exit 0; }
+flock -n 200 || { echo "$(date) [WARN] Poprzedni run nadal trwa – pomijam." >> "$CRON_LOG"; exit 0; }
 
-echo "$(date) [INFO] Start skanowania"
-"$PYTHON" "$LOADER" --all
-echo "$(date) [INFO] Koniec."
+echo "$(date) [INFO] Start skanowania" >> "$CRON_LOG"
+"$PYTHON" "$LOADER" --all >> "$CRON_LOG" 2>&1
+echo "$(date) [INFO] Koniec." >> "$CRON_LOG"

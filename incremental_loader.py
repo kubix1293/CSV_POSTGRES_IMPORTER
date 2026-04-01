@@ -68,6 +68,15 @@ logger.add(
     retention="30 days",
     encoding="utf-8",
 )
+# Dzienne logi crona — osobny plik na każdy dzień
+logger.add(
+    os.path.join(LOG_DIR, "cron_{time:YYYY-MM-DD}.log"),
+    level=LOG_LEVEL,
+    rotation="1 day",
+    retention="30 days",
+    encoding="utf-8",
+    format="{time:YYYY-MM-DD HH:mm:ss} {level: <7} {message}",
+)
 
 
 # ── Helpers: column name mapping CSV → PostgreSQL ────────────────────────────
