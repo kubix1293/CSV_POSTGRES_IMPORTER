@@ -116,6 +116,38 @@ def quoted(name: str) -> str:
     return f'"{name}"'
 
 
+def get_numeric_columns(cur, schema: str, table: str) -> set[str]:
+    """Return set of column names that have numeric/integer types in the DB."""
+    cur.execute(
+        """
+        SELECT column_name
+        FROM information_schema.columns
+        WHERE table_schema = %s AND table_name = %s
+          AND data_type IN ('smallint', 'integer', 'bigint', 'numeric',
+                            'real', 'double precision')
+        """,
+        (schema, table),
+    )
+    return {row[0] for row in cur.fetchall()}
+
+
+def sanitize_numeric(value, col_name: str, numeric_cols: set[str]):
+    """Return None if value is non-numeric but column expects a number."""
+    if pd.isna(value):
+        return None
+    if col_name not in numeric_cols:
+        return value
+    # Already a number — pass through
+    if isinstance(value, (int, float)):
+        return value
+    # String that looks like a number — pass through
+    try:
+        float(str(value))
+        return value
+    except (ValueError, TypeError):
+        return None
+
+
 # ── File age check ───────────────────────────────────────────────────────────
 def is_file_too_old(file_path: str, max_age_days: int) -> bool:
     """
@@ -288,10 +320,25 @@ def load_file(file_path: str, dry_run: bool = False, max_age_days: int | None = 
         target_pg_cols = [c for c in new_rows.columns if c != 'id']
         cols_sql = ", ".join(quoted(c) for c in target_pg_cols)
 
-        rows = [
-            tuple(None if pd.isna(v) else v for v in row)
-            for row in new_rows[target_pg_cols].itertuples(index=False)
-        ]
+        # Fetch numeric column types to sanitize non-numeric values → NULL
+        numeric_cols = get_numeric_columns(cur, SCHEMA, TABLE)
+        nullified = 0
+
+        rows = []
+        for row in new_rows[target_pg_cols].itertuples(index=False):
+            sanitized = []
+            for col_name, v in zip(target_pg_cols, row):
+                clean_v = sanitize_numeric(v, col_name, numeric_cols)
+                if clean_v is None and not pd.isna(v) and col_name in numeric_cols:
+                    nullified += 1
+                sanitized.append(clean_v)
+            rows.append(tuple(sanitized))
+
+        if nullified:
+            logger.warning(
+                f"Zamieniono {nullified} wartości nienumerycznych na NULL "
+                f"w kolumnach numerycznych"
+            )
 
         insert_sql = f"""
             INSERT INTO {TARGET} ({cols_sql})
